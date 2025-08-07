@@ -1,0 +1,130 @@
+-- LocalScript em StarterPlayerScripts
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local localPlayer = Players.LocalPlayer
+local mouse = localPlayer:GetMouse()
+local camera = workspace.CurrentCamera
+
+-- GUI principal
+local ScreenGui = Instance.new("ScreenGui", localPlayer:WaitForChild("PlayerGui"))
+ScreenGui.Name = "TZMENU"
+
+-- Botão redondo de abrir GUI
+local OpenButton = Instance.new("ImageButton")
+OpenButton.Size = UDim2.new(0, 60, 0, 60)
+OpenButton.Position = UDim2.new(0, 10, 0.5, -30)
+OpenButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+OpenButton.Image = "rbxassetid://0" -- sem ícone por enquanto
+OpenButton.Name = "OpenButton"
+OpenButton.Parent = ScreenGui
+OpenButton.BackgroundTransparency = 0.2
+OpenButton.AutoButtonColor = true
+OpenButton.Text = ""
+OpenButton.ClipsDescendants = true
+OpenButton.BorderSizePixel = 0
+OpenButton.AnchorPoint = Vector2.new(0, 0)
+OpenButton.Draggable = true
+
+-- Janela do menu
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 250, 0, 180)
+MainFrame.Position = UDim2.new(0.5, -125, 0.5, -90)
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.Visible = false
+MainFrame.Parent = ScreenGui
+
+-- Título
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.Text = "TZMENU"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.BackgroundTransparency = 1
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 20
+
+-- Função de criar botões
+local function createToggle(name, order, callback)
+	local Toggle = Instance.new("TextButton", MainFrame)
+	Toggle.Size = UDim2.new(1, -20, 0, 30)
+	Toggle.Position = UDim2.new(0, 10, 0, 40 + (order - 1) * 35)
+	Toggle.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	Toggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+	Toggle.Text = name .. ": OFF"
+	Toggle.Font = Enum.Font.Gotham
+	Toggle.TextSize = 16
+	Toggle.BorderSizePixel = 0
+
+	local active = false
+	Toggle.MouseButton1Click:Connect(function()
+		active = not active
+		Toggle.Text = name .. ": " .. (active and "ON" or "OFF")
+		callback(active)
+	end)
+end
+
+-- ESP
+local espEnabled = false
+local function updateESP()
+	for _, player in ipairs(Players:GetPlayers()) do
+		if player ~= localPlayer and player.Character then
+			local highlight = player.Character:FindFirstChildOfClass("Highlight")
+			if espEnabled then
+				if not highlight then
+					local newHighlight = Instance.new("Highlight", player.Character)
+					newHighlight.FillColor = Color3.fromRGB(255, 0, 0)
+					newHighlight.OutlineColor = Color3.fromRGB(255, 0, 0)
+				end
+			elseif highlight then
+				highlight:Destroy()
+			end
+		end
+	end
+end
+
+RunService.RenderStepped:Connect(function()
+	if espEnabled then
+		updateESP()
+	end
+end)
+
+-- AimLock
+local aimlockEnabled = false
+RunService.RenderStepped:Connect(function()
+	if aimlockEnabled then
+		local closestPlayer
+		local shortestDist = math.huge
+		for _, player in ipairs(Players:GetPlayers()) do
+			if player ~= localPlayer and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+				local dist = (player.Character.HumanoidRootPart.Position - localPlayer.Character.HumanoidRootPart.Position).Magnitude
+				if dist < shortestDist then
+					shortestDist = dist
+					closestPlayer = player
+				end
+			end
+		end
+		if closestPlayer and closestPlayer.Character:FindFirstChild("HumanoidRootPart") then
+			camera.CFrame = CFrame.new(camera.CFrame.Position, closestPlayer.Character.HumanoidRootPart.Position)
+		end
+	end
+end)
+
+-- Infinite Jump
+local infJump = false
+UserInputService.JumpRequest:Connect(function()
+	if infJump and localPlayer.Character then
+		localPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+	end
+end)
+
+-- Criar os toggles
+createToggle("AIMLOCK", 1, function(state) aimlockEnabled = state end)
+createToggle("ESP", 2, function(state) espEnabled = state end)
+createToggle("INF JUMP", 3, function(state) infJump = state end)
+
+-- Animação de abrir/fechar
+OpenButton.MouseButton1Click:Connect(function()
+	MainFrame.Visible = not MainFrame.Visible
+end)
